@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deep Analysis - Claude Conversation Manager</title>
+    <link rel="stylesheet" href="style-engineering.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg-primary);
+        }
+        
+        .analysis-layout {
+            display: flex;
+            max-width: 100%;
+            margin: 0;
+            min-height: 100vh;
+            position: relative;
+        }
+        
+        /* Table of Contents Sidebar */
+        .toc-sidebar {
+            width: 200px;
+            background: var(--bg-card);
+            border-right: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            padding: 10px;
+            flex-shrink: 0;
+        }
+        
+        .toc-header {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid var(--accent-primary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .toc-item {
+            display: block;
+            padding: 6px 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 4px;
+            margin-bottom: 2px;
+            transition: all 0.2s ease;
+            font-size: 12px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .toc-item:hover {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            transform: translateX(5px);
+        }
+        
+        .toc-item.active {
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+            font-weight: 500;
+        }
+        
+        .toc-item .icon {
+            margin-right: 8px;
+        }
+        
+        /* Main Content Area */
+        .main-content {
+            flex: 1;
+            padding: 10px 15px;
+            overflow-y: auto;
+            max-width: calc(100% - 200px);
+        }
+        
+        .analysis-header {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 10px 15px;
+            margin-bottom: 10px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+        
+        .header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .back-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 10px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            text-decoration: none;
+            font-size: 11px;
+            transition: all 0.2s ease;
+        }
+        
+        .back-button:hover {
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+            transform: translateX(-2px);
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .action-btn {
+            padding: 5px 10px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.2s ease;
+        }
+        
+        .action-btn:hover {
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+        }
+        
+        .analysis-title {
+            font-size: 16px;
+            color: var(--text-primary);
+            margin: 0 0 8px 0;
+            font-weight: 600;
+        }
+        
+        .analysis-meta {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .meta-badge {
+            padding: 3px 6px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+        
+        /* Analysis Sections */
+        .analysis-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 10px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .section-title {
+            font-size: 14px;
+            color: var(--text-primary);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .section-icon {
+            font-size: 14px;
+            color: var(--accent-primary);
+        }
+        
+        .collapse-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 5px;
+            transition: transform 0.3s ease;
+        }
+        
+        .collapse-btn.collapsed {
+            transform: rotate(-90deg);
+        }
+        
+        .section-content {
+            color: var(--text-secondary);
+            line-height: 1.4;
+            font-size: 12px;
+        }
+        
+        .section-content.collapsed {
+            display: none;
+        }
+        
+        /* Goal Status Badges */
+        .goal-item {
+            padding: 8px;
+            background: var(--bg-secondary);
+            border-radius: 4px;
+            margin-bottom: 6px;
+            border-left: 3px solid var(--border-color);
+        }
+        
+        .goal-item.achieved {
+            border-left-color: var(--success);
+        }
+        
+        .goal-item.partial {
+            border-left-color: var(--warning);
+        }
+        
+        .goal-item.not-achieved {
+            border-left-color: var(--danger);
+        }
+        
+        .goal-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 4px;
+        }
+        
+        .goal-status {
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .goal-status.achieved {
+            background: var(--success);
+            color: white;
+        }
+        
+        .goal-status.partial {
+            background: var(--warning);
+            color: white;
+        }
+        
+        .goal-status.not-achieved {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .goal-description {
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+        
+        .goal-outcome {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        /* Tool Usage Cards */
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .tool-card {
+            background: var(--bg-secondary);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .tool-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+        }
+        
+        .tool-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+        }
+        
+        .tool-count {
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        /* Code Blocks */
+        .code-block {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+            position: relative;
+            overflow-x: auto;
+        }
+        
+        .code-block pre {
+            margin: 0;
+            color: var(--text-primary);
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+        
+        .copy-code-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 5px 10px;
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        /* Improvement Cards */
+        .improvement-item {
+            background: var(--bg-secondary);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--accent-primary);
+        }
+        
+        .improvement-current {
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+        
+        .improvement-better {
+            color: var(--text-primary);
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+        
+        .improvement-why {
+            color: var(--text-tertiary);
+            font-size: 14px;
+            font-style: italic;
+        }
+        
+        /* Loading State */
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--accent-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            margin-top: 20px;
+            color: var(--text-secondary);
+            font-size: 16px;
+        }
+        
+        /* Error State */
+        .error-container {
+            background: var(--danger);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .toc-sidebar {
+                width: 220px;
+            }
+            
+            .main-content {
+                margin-left: 220px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .analysis-layout {
+                flex-direction: column;
+            }
+            
+            .toc-sidebar {
+                position: static;
+                width: 100%;
+                height: auto;
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .tools-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media print {
+            .toc-sidebar,
+            .header-actions {
+                display: none;
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .analysis-section {
+                page-break-inside: avoid;
+            }
+        }
+        /* Engineering-focused compact styles */
+        h3 {
+            font-size: 12px;
+            color: var(--text-primary);
+            margin: 6px 0 3px 0;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        
+        h4 {
+            font-size: 11px;
+            color: var(--text-primary);
+            margin: 4px 0 2px 0;
+            font-weight: 500;
+        }
+        
+        ul, ol {
+            padding-left: 12px;
+            margin: 3px 0;
+        }
+        
+        li {
+            margin: 1px 0;
+            line-height: 1.3;
+            font-size: 11px;
+        }
+        
+        p {
+            margin: 3px 0;
+            line-height: 1.3;
+            font-size: 11px;
+        }
+        
+        /* Compact mobile adjustments */
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 8px !important;
+                max-width: 100% !important;
+            }
+        }
+        
+        /* Remove excessive icon sizes */
+        .section-icon {
+            display: none;
+        }
+        
+        /* Tighten up spacing globally */
+        * {
+            box-sizing: border-box;
+        }
+        
+        /* Scrollbar styling for compact view */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="analysis-layout">
+        <!-- Table of Contents Sidebar -->
+        <nav class="toc-sidebar">
+            <h2 class="toc-header">NAVIGATION</h2>
+            <a href="#goals" class="toc-item">GOALS</a>
+            <a href="#journey" class="toc-item">IMPLEMENTATION</a>
+            <a href="#tools" class="toc-item">TOOLS</a>
+            <a href="#critical" class="toc-item">ANALYSIS</a>
+            <a href="#prompting" class="toc-item">PROMPTING</a>
+            <a href="#knowledge" class="toc-item">KNOWLEDGE</a>
+            <a href="#continuation" class="toc-item">CONTINUATION</a>
+            <a href="#next-steps" class="toc-item">NEXT STEPS</a>
+        </nav>
+        
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <div class="analysis-header">
+                <div class="header-actions">
+                    <a href="/conversations/" class="back-button">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 12H5M5 12L12 19M5 12L12 5"/>
+                        </svg>
+                        Back to Conversations
+                    </a>
+                    <div class="action-buttons">
+                        <button class="action-btn" onclick="exportAnalysis()">Export JSON</button>
+                        <button class="action-btn" onclick="window.print()">Print</button>
+                    </div>
+                </div>
+                <h1 class="analysis-title" id="analysis-title">Deep Analysis</h1>
+                <div class="analysis-meta" id="analysis-meta">
+                    <!-- Meta badges will be inserted here -->
+                </div>
+            </div>
+            
+            <div id="content-container">
+                <!-- Analysis sections will be inserted here -->
+            </div>
+        </main>
+    </div>
+    
+    <script>
+        // Get conversation ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const conversationId = urlParams.get('id');
+        const forceRegenerate = urlParams.get('regenerate') === 'true';
+        
+        if (!conversationId) {
+            showError('No conversation ID provided');
+        } else {
+            loadAnalysis();
+        }
+        
+        function loadAnalysis() {
+            // Check cache first
+            const storageKey = `deep-analysis-${conversationId}`;
+            const cachedAnalysis = !forceRegenerate ? sessionStorage.getItem(storageKey) : null;
+            
+            if (cachedAnalysis) {
+                try {
+                    const data = JSON.parse(cachedAnalysis);
+                    displayStructuredAnalysis(data);
+                } catch (e) {
+                    console.error('Failed to parse cached analysis:', e);
+                    fetchAnalysis();
+                }
+            } else {
+                fetchAnalysis();
+            }
+        }
+        
+        function fetchAnalysis() {
+            showLoading();
+            
+            const selectedModel = localStorage.getItem('selected-model') || 'llama3-8b-8192';
+            
+            fetch(`/api/deep-analyze/${conversationId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ model: selectedModel })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.text().then(text => {
+                        throw new Error(text || `HTTP error! status: ${response.status}`);
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success && data.deep_analysis) {
+                    // Cache the analysis
+                    const storageKey = `deep-analysis-${conversationId}`;
+                    sessionStorage.setItem(storageKey, JSON.stringify(data));
+                    displayStructuredAnalysis(data);
+                } else {
+                    throw new Error(data.error || 'Failed to get analysis');
+                }
+            })
+            .catch(error => {
+                console.error('Failed to fetch analysis:', error);
+                showError(`Failed to load analysis: ${error.message}`);
+            });
+        }
+        
+        function displayStructuredAnalysis(data) {
+            // Update header
+            const convName = sessionStorage.getItem(`conv-name-${conversationId}`) || 'Conversation';
+            document.getElementById('analysis-title').textContent = `Deep Analysis: ${convName}`;
+            
+            const metaContainer = document.getElementById('analysis-meta');
+            metaContainer.innerHTML = `
+                <span class="meta-badge">ID: ${data.conversation_id || conversationId}</span>
+                <span class="meta-badge">Model: ${localStorage.getItem('selected-model') || 'llama3-8b-8192'}</span>
+                <span class="meta-badge">Generated: ${new Date().toLocaleString()}</span>
+            `;
+            
+            // Parse the analysis if it's a string
+            let structuredData;
+            try {
+                structuredData = typeof data.deep_analysis === 'string' 
+                    ? JSON.parse(data.deep_analysis) 
+                    : data.deep_analysis;
+            } catch (e) {
+                // Fallback to narrative display if not valid JSON
+                console.warn('Analysis is not structured JSON, falling back to narrative display');
+                displayNarrativeAnalysis(data.deep_analysis);
+                return;
+            }
+            
+            // Build sections
+            const contentContainer = document.getElementById('content-container');
+            contentContainer.innerHTML = `
+                ${buildGoalsSection(structuredData.goals_achievements)}
+                ${buildJourneySection(structuredData.implementation_journey)}
+                ${buildToolsSection(structuredData.tools_resources)}
+                ${buildCriticalSection(structuredData.critical_analysis)}
+                ${buildPromptingSection(structuredData.prompting_critique)}
+                ${buildKnowledgeSection(structuredData.knowledge_extracted)}
+                ${buildContinuationSection(structuredData.continuation_strategy)}
+                ${buildNextStepsSection(structuredData.next_steps)}
+            `;
+            
+            // Setup interactions
+            setupSectionCollapse();
+            setupTableOfContents();
+        }
+        
+        function buildGoalsSection(goals) {
+            if (!goals) return '';
+            
+            const anticipatedGoalsHtml = (goals.anticipated_goals || []).map(goal => `
+                <div class="goal-item ${goal.status.toLowerCase().replace(/\s+/g, '-')}">
+                    <div class="goal-header">
+                        <span class="goal-status ${goal.status.toLowerCase().replace(/\s+/g, '-')}">${goal.status}</span>
+                        <span class="goal-description">${goal.description}</span>
+                    </div>
+                    ${goal.outcome ? `<div class="goal-outcome">Outcome: ${goal.outcome}</div>` : ''}
+                    ${goal.reason ? `<div class="goal-outcome">Reason: ${goal.reason}</div>` : ''}
+                </div>
+            `).join('');
+            
+            const emergentGoalsHtml = (goals.emergent_goals || []).map(goal => `
+                <div class="goal-item ${goal.status.toLowerCase().replace(/\s+/g, '-')}">
+                    <div class="goal-header">
+                        <span class="goal-status ${goal.status.toLowerCase().replace(/\s+/g, '-')}">${goal.status}</span>
+                        <span class="goal-description">${goal.description}</span>
+                    </div>
+                    ${goal.outcome ? `<div class="goal-outcome">Outcome: ${goal.outcome}</div>` : ''}
+                    ${goal.reason ? `<div class="goal-outcome">Emerged because: ${goal.reason}</div>` : ''}
+                </div>
+            `).join('');
+            
+            const discoveriesHtml = (goals.unplanned_discoveries || []).map(d => 
+                `<li>${d}</li>`
+            ).join('');
+            
+            return `
+                <section id="goals" class="analysis-section">
+                    <div class="section-header">
+                        <h2 class="section-title">
+                            <span class="section-icon">🎯</span>
+                            Goals & Achievements
+                        </h2>
+                        <button class="collapse-btn" onclick="toggleSection(this)">▼</button>
+                    </div>
+                    <div class="section-content">
+                        ${goals.success_rate ? `<p><strong>Success Rate:</strong> ${goals.success_rate}</p>` : ''}
+                        
+                        ${anticipatedGoalsHtml ? `
+                            <h3>Anticipated Goals</h3>
+                            ${anticipatedGoalsHtml}
+                        ` : ''}
+                        
+                        ${emergentGoalsHtml ? `
+                            <h3>Emergent Goals</h3>
+                            ${emergentGoalsHtml}
+                        ` : ''}
+                        
+                        ${discoveriesHtml ? `
+                            <h3>Unplanned Discoveries</h3>
+                            <ul>${discoveriesHtml}</ul>
+                        ` : ''}
+                    </div>
+                </section>
+            `;
+        }
+        
+        function buildJourneySection(journey) {
+            if (!journey) return '';
+            
+            const evolutionHtml = (journey.plan_evolution || []).map(evo => `
+                <div class="improvement-item">
+                    <div class="improvement-current">Initial: ${evo.from}</div>
+                    <div class="improvement-better">Changed to: ${evo.to}</div>
+                    <div class="improvement-why">Why: ${evo.why}</div>
+                </div>
+            `).join('');
+            
+            const stepsHtml = (journey.execution_steps || []).map(step => `
+                <div class="goal-item ${step.status ? 'achieved' : 'not-achieved'}">
+                    <div class="goal-header">
+                        <span class="goal-status ${step.status ? 'achieved' : 'not-achieved'}">
+                            ${step.status ? '✅' : '❌'}
+                        </span>
+                        <span class="goal-description">${step.step}</span>
+                    </div>
+                    <div class="goal-outcome">${step.outcome}</div>
+                </div>
+            `).join('');
+            
+            const decisionsHtml = (journey.critical_decisions || []).map(dec => `
+                <div class="improvement-item">
+                    <div class="improvement-better">Decision: ${dec.decision}</div>
+                    <div class="improvement-current">Rationale: ${dec.rationale}</div>
+                    <div class="improvement-why">Outcome: ${dec.outcome}</div>
+                </div>
+            `).join('');
+            
+            return `
+                <section id="journey" class="analysis-section">
+                    <div class="section-header">
+                        <h2 class="section-title">
+                            <span class="section-icon">🗺️</span>
+                            Implementation Journey
+                        </h2>
+                        <button class="collapse-btn" onclick="toggleSection(this)">▼</button>
+                    </div>
+                    <div class="section-content">
+                        ${evolutionHtml ? `
+                            <h3>Plan Evolution</h3>
+                            ${evolutionHtml}
+                        ` : ''}
+                        
+                        ${stepsHtml ? `
+                            <h3>Execution Steps</h3>
+                            ${stepsHtml}
+                        ` : ''}
+                        
+                        ${decisionsHtml ? `
+                            <h3>Critical Decisions</h3>
+                            ${decisionsHtml}
+                        ` : ''}
+                    </div>
+                </section>
+            `;
+        }
+        
+        function buildToolsSection(tools) {
+            if (!tools) return '';
+            
+            const toolsHtml = (tools.tools_used || []).map(tool => `
+                <div class="tool-card">
+                    <div class="tool-name">${tool.name}</div>
+                    <div>${tool.purpose}</div>
+                    <div class="tool-stats">
+                        <span>${tool.category}</span>
+                        <span class="tool-count">${tool.count}x</span>
+                    </div>
+                    <div class="tool-stats">
+                        <span>Effectiveness: ${tool.effectiveness}</span>
+                    </div>
+                </div>
+            `).join('');
+            
+            const apisHtml = (tools.external_apis || []).map(api => `
+                <div class="tool-card">
+                    <div class="tool-name">${api.service}</div>
+                    <div>${api.purpose}</div>
+                    ${api.endpoint ? `<div style="font-size: 12px; margin-top: 5px;">Endpoint: ${api.endpoint}</div>` : ''}
+                </div>
+            `).join('');
+            
+            const linksHtml = (tools.links_referenced || []).map(link => `
+                <li><a href="${link.url}" target="_blank">${link.url}</a> - ${link.context}</li>
+            `).join('');
+            
+            const patternsHtml = (tools.code_patterns || []).map(pattern => `
+                <div class="improvement-item">
+                    <div class="improvement-better">${pattern.pattern}</div>
+                    <div class="improvement-current">Files: ${pattern.files.join(', ')}</div>
+                    <div class="improvement-why">Reusable: ${pattern.reusable ? 'Yes' : 'No'}</div>
+                </div>
+            `).join('');
+            
+            return `
+                <section id="tools" class="analysis-section">
+                    <div class="section-header">
+                        <h2 class="section-title">
+                            <span class="section-icon">🔧</span>
+                            Tools & Resources
+                        </h2>
+                        <button class="collapse-btn" onclick="toggleSection(this)">▼</button>
+                    </div>
+                    <div class="section-content">
+                        ${toolsHtml ? `
+                            <h3>Tools Used</h3>
+                            <div class="tools-grid">${toolsHtml}</div>
+                        ` : ''}
+                        
+                        ${apisHtml ? `
+                            <h3>External APIs</h3>
+                            <div class="tools-grid">${apisHtml}</div>
+                        ` : ''}
+                        
+                        ${linksHtml ? `
+                            <h3>Links Referenced</h3>
+                            <ul>${linksHtml}</ul>
+                        ` : ''}
+                        
+                        ${patternsHtml ? `
+                            <h3>Code Patterns</h3>
+                            ${patternsHtml}
+                        ` : ''}
+                    </div>
+                </section>
+            `;
+        }
+        
+        function buildCriticalSection(critical) {
+            if (!critical) return '';
+            
+            const toolsHtml = (critical.better_tools || []).map(tool => `
+                <div class="improvement-item">
+                    <div class="improvement-current">Used: ${tool.used}</div>
+                    <div class="improvement-better">Better: ${tool.better}</div>
+                    <div class="improvement-why">Why: ${tool.why}</div>
+                </div>
+            `).join('');
+            
+            const archHtml = (critical.architectural_improvements || []).map(imp => `
+                <div class="improvement-item">
+                    <div class="improvement-current">Current: ${imp.current}</div>
+                    <div class="improvement-better">Better: ${imp.better}</div>
+                    <div class="improvement-why">Benefit: ${imp.benefit}</div>
+                </div>
+            `).join('');
+            
+            const processHtml = (critical.process_improvements || []).map(imp => 
+                `<li>${imp}</li>`
+            ).join('');
+            
+            return `
+                <section id="critical" class="analysis-section">
+                    <div class="section-header">
+                        <h2 class="section-title">
+                            <span class="section-icon">🔍</span>
+                            Critical Analysis
+                        </h2>
+                        <button class="collapse-btn" onclick="toggleSection(this)">▼</button>
+                    </div>
+                    <div class="section-content">
+                        ${toolsHtml ? `
+                            <h3>Better Tools Available</h3>
+                            ${toolsHtml}
+                        ` : ''}
+                        
+                        ${archHtml ? `
+                            <h3>Architectural Improvements</h3>
+                            ${archHtml}
+                        ` : ''}
+                        
+                        ${processHtml ? `
+                            <h3>Process Improvements</h3>
+                            <ul>${processHtml}</ul>
+                        ` : ''}
+                    </div>
+                </section>
+            `;
+        }
+        
+        function buildPromptingSection(prompting) {
+            if (!prompting) return '';
+            
+            const strengthsHtml = (prompting.strengths || []).map(s => 
+                `<li>✅ ${s}</li>`
+            ).join('');
+            
+            const improvementsHtml = (prompting.improvements || []).map(imp => `
+                <div class="improvement-item">
+                    <div class="improvement-current">Your prompt: "${imp.original_prompt}"</div>
+                    <div class="improvement-better">Better: "${imp.better_prompt}"</div>
+                    <div class="improvement-why">Why: ${imp.why}</div>
+                </div>
+            `).join('');
+            
+            const patternsHtml = (prompting.patterns_noticed || []).map(p => 
+                `<li>📊 ${p}</li>`
+            ).join('');
+            
+            const recsHtml = (prompting.recommendations || []).map(r => 
+                `<li>💡 ${r}</li>`
+            ).join('');
+            
+            return `
+                <section id="prompting" class="analysis-section">
+                    <div class="section-header">
+                        <h2 class="section-title">
+                            <span class="section-icon">💬</span>
+                            Prompting Critique
+                        </h2>
+                        <button class="collapse-btn" onclick="toggleSection(this)">▼</button>
+                    </div>
+                    <div class="section-content">
+                        ${strengthsHtml ? `
+                            <h3>Your Strengths</h3>
+                            <ul>${strengthsHtml}</ul>
+                        ` : ''}
+                        
+                        ${improvementsHtml ? `
+                            <h3>Areas for Improvement</h3>
+                            ${improvementsHtml}
+                        ` : ''}
+                        
+                        ${patternsHtml ? `
+                            <h3>Patterns Noticed</h3>
+                            <ul>${patternsHtml}</ul>
+                        ` : ''}
+                        
+                        ${recsHtml ? `
+                            <h3>Recommendations</h3>
+                            <ul>${recsHtml}</ul>
+                        ` : ''}
+                    </div>
+                </section>
+            `;
+        }
+        
+        function buildKnowledgeSection(knowledge) {
+            if (!knowledge) return '';
+            
+            const learningsHtml = (knowledge.key_learnings || []).map(learning => `
+                <div class="improvement-item">
+                    <div class="improvement-better">📚 ${learning.lesson}</div>
+                    <div class="improvement-current">Context: ${learning.context}</div>
+                    <div class="improvement-why">Applies to: ${(learning.applies_to || []).join(', ')}</div>
+                </div>
+            `).join('');
+            
+            const solutionsHtml = (knowledge.reusable_solutions || []).map(sol => `
+                <div class="improvement-item">
+                    <div class="improvement-better">🔧 ${sol.solution}</div>
+                    ${sol.code ? `
+                        <div class="code-block">
+                            <button class="copy-code-btn" onclick="copyCode(this)">Copy</button>
+                            <pre>${sol.code}</pre>
+                        </div>
+                    ` : ''}
+                    <div class="improvement-why">Applicable: ${(sol.applicable || []).join(', ')}</div>
+                </div>
+            `).join('');
+            
+            const gotchasHtml = (knowledge.gotchas_discovered || []).map(g => 
+                `<li>⚠️ ${g}</li>`
+            ).join('');
+            
+            return `
+                <section id="knowledge" class="analysis-section">
+                    <div class="section-header">
+                        <h2 class="section-title">
+                            <span class="section-icon">💡</span>
+                            Knowledge Extracted
+                        </h2>
+                        <button class="collapse-btn" onclick="toggleSection(this)">▼</button>
+                    </div>
+                    <div class="section-content">
+                        ${learningsHtml ? `
+                            <h3>Key Learnings</h3>
+                            ${learningsHtml}
+                        ` : ''}
+                        
+                        ${solutionsHtml ? `
+                            <h3>Reusable Solutions</h3>
+                            ${solutionsHtml}
+                        ` : ''}
+                        
+                        ${gotchasHtml ? `
+                            <h3>Gotchas Discovered</h3>
+                            <ul>${gotchasHtml}</ul>
+                        ` : ''}
+                    </div>
+                </section>
+            `;
+        }
+        
+        function buildContinuationSection(continuation) {
+            if (!continuation) return '';
+            
+            const thisConvHtml = continuation.this_conversation ? `
+                <div class="tool-card">
+                    <div class="tool-name">This Conversation</div>
+                    <div>ID: ${continuation.this_conversation.id}</div>
+                    <div>Project: ${continuation.this_conversation.project}</div>
+                    <div>Phase: ${continuation.this_conversation.phase}</div>
+                </div>
+            ` : '';
+            
+            const relatedHtml = (continuation.related_conversations || []).map(conv => `
+                <div class="improvement-item">
+                    <div class="improvement-better">ID: ${conv.id}</div>
+                    <div class="improvement-current">Relation: ${conv.relation}</div>
+                    <div class="improvement-why">Applied: ${(conv.learnings_applied || []).join(', ')}</div>
+                </div>
+            `).join('');
+            
+            const evolutionHtml = continuation.project_evolution ? `
+                <div class="improvement-item">
+                    <div class="improvement-better">Project: ${continuation.project_evolution.project}</div>
+                    <div>Total Conversations: ${continuation.project_evolution.total_conversations}</div>
+                    <h4>Feature Progression</h4>
+                    <ul>${(continuation.project_evolution.feature_progression || []).map(f => `<li>${f}</li>`).join('')}</ul>
+                    <h4>Accumulated Context</h4>
+                    <ul>${(continuation.project_evolution.accumulated_context || []).map(c => `<li>${c}</li>`).join('')}</ul>
+                    <h4>Technical Debt Log</h4>
+                    <ul>${(continuation.project_evolution.technical_debt_log || []).map(d => `<li>⚠️ ${d}</li>`).join('')}</ul>
+                </div>
+            ` : '';
+            
+            return `
+                <section id="continuation" class="analysis-section">
+                    <div class="section-header">
+                        <h2 class="section-title">
+                            <span class="section-icon">🔗</span>
+                            Continuation Strategy
+                        </h2>
+                        <button class="collapse-btn" onclick="toggleSection(this)">▼</button>
+                    </div>
+                    <div class="section-content">
+                        ${thisConvHtml}
+                        
+                        ${relatedHtml ? `
+                            <h3>Related Conversations</h3>
+                            ${relatedHtml}
+                        ` : ''}
+                        
+                        ${evolutionHtml ? `
+                            <h3>Project Evolution</h3>
+                            ${evolutionHtml}
+                        ` : ''}
+                    </div>
+                </section>
+            `;
+        }
+        
+        function buildNextStepsSection(nextSteps) {
+            if (!nextSteps) return '';
+            
+            const immediateHtml = (nextSteps.immediate_improvements || []).map(task => `
+                <div class="goal-item">
+                    <div class="goal-header">
+                        <span class="goal-status ${task.priority.toLowerCase()}">${task.priority}</span>
+                        <span class="goal-description">${task.task}</span>
+                    </div>
+                    <div class="goal-outcome">Effort: ${task.effort}</div>
+                </div>
+            `).join('');
+            
+            const futureHtml = (nextSteps.future_enhancements || []).map(e => 
+                `<li>🚀 ${e}</li>`
+            ).join('');
+            
+            return `
+                <section id="next-steps" class="analysis-section">
+                    <div class="section-header">
+                        <h2 class="section-title">
+                            <span class="section-icon">➡️</span>
+                            Next Steps
+                        </h2>
+                        <button class="collapse-btn" onclick="toggleSection(this)">▼</button>
+                    </div>
+                    <div class="section-content">
+                        ${immediateHtml ? `
+                            <h3>Immediate Improvements</h3>
+                            ${immediateHtml}
+                        ` : ''}
+                        
+                        ${futureHtml ? `
+                            <h3>Future Enhancements</h3>
+                            <ul>${futureHtml}</ul>
+                        ` : ''}
+                    </div>
+                </section>
+            `;
+        }
+        
+        function displayNarrativeAnalysis(analysis) {
+            // Fallback for non-structured analysis
+            const contentContainer = document.getElementById('content-container');
+            contentContainer.innerHTML = `
+                <section class="analysis-section">
+                    <div class="section-header">
+                        <h2 class="section-title">Analysis</h2>
+                    </div>
+                    <div class="section-content">
+                        ${formatNarrative(analysis)}
+                    </div>
+                </section>
+            `;
+        }
+        
+        function formatNarrative(text) {
+            if (!text) return '<p>No analysis available</p>';
+            
+            return text
+                .replace(/^#### (.+)$/gm, '<h4>$1</h4>')
+                .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+                .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+                .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.+?)\*/g, '<em>$1</em>')
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                .replace(/\n\n/g, '</p><p>')
+                .replace(/^/, '<p>')
+                .replace(/$/, '</p>');
+        }
+        
+        function setupSectionCollapse() {
+            // Section collapse functionality handled by toggleSection
+        }
+        
+        function toggleSection(button) {
+            const content = button.parentElement.nextElementSibling;
+            content.classList.toggle('collapsed');
+            button.classList.toggle('collapsed');
+        }
+        
+        function setupTableOfContents() {
+            // Smooth scroll and active state
+            const tocItems = document.querySelectorAll('.toc-item');
+            const sections = document.querySelectorAll('.analysis-section');
+            
+            tocItems.forEach(item => {
+                item.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = item.getAttribute('href').substring(1);
+                    const targetSection = document.getElementById(targetId);
+                    if (targetSection) {
+                        targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                });
+            });
+            
+            // Update active TOC item on scroll
+            window.addEventListener('scroll', () => {
+                let current = '';
+                sections.forEach(section => {
+                    const sectionTop = section.offsetTop;
+                    const sectionHeight = section.clientHeight;
+                    if (window.scrollY >= (sectionTop - 100)) {
+                        current = section.getAttribute('id');
+                    }
+                });
+                
+                tocItems.forEach(item => {
+                    item.classList.remove('active');
+                    if (item.getAttribute('href') === `#${current}`) {
+                        item.classList.add('active');
+                    }
+                });
+            });
+        }
+        
+        function copyCode(button) {
+            const code = button.nextElementSibling.textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                const originalText = button.textContent;
+                button.textContent = 'Copied!';
+                setTimeout(() => {
+                    button.textContent = originalText;
+                }, 2000);
+            });
+        }
+        
+        function exportAnalysis() {
+            const storageKey = `deep-analysis-${conversationId}`;
+            const data = sessionStorage.getItem(storageKey);
+            if (data) {
+                const blob = new Blob([data], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `analysis-${conversationId}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+        }
+        
+        function showLoading() {
+            const contentContainer = document.getElementById('content-container');
+            contentContainer.innerHTML = `
+                <div class="loading-container">
+                    <div class="spinner"></div>
+                    <div class="loading-text">Generating structured analysis...</div>
+                    <div class="loading-text" style="font-size: 14px; margin-top: 10px;">This may take 30-60 seconds</div>
+                </div>
+            `;
+        }
+        
+        function showError(message) {
+            const contentContainer = document.getElementById('content-container');
+            contentContainer.innerHTML = `
+                <div class="error-container">
+                    <h2>Error</h2>
+                    <p>${message}</p>
+                    <p style="margin-top: 20px;">
+                        <a href="/conversations/" style="color: white; text-decoration: underline;">
+                            Return to Conversations
+                        </a>
+                    </p>
+                </div>
+            `;
+        }
+        
+        // Handle theme
+        const currentTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', currentTheme);
+    </script>
+</body>
+</html>

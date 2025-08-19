@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Unified Dashboard</title>
+    <link rel="stylesheet" href="style-engineering.css">
+</head>
+<body>
+    <div class="app">
+        <header class="header">
+            <h1>Claude Unified Dashboard</h1>
+            <button class="theme-toggle" id="theme-toggle" title="Toggle theme">
+                <svg class="sun-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                </svg>
+                <svg class="moon-icon" style="display: none;" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+            </button>
+            <nav class="main-nav">
+                <button class="nav-btn active" data-view="conversations">Conversations</button>
+                <button class="nav-btn" data-view="analytics">Analytics</button>
+                <button class="nav-btn" data-view="health">Health Check</button>
+                <button class="nav-btn" data-view="news">AI News</button>
+            </nav>
+        </header>
+
+        <main class="main-content">
+            <!-- Conversations View (Original) -->
+            <div id="conversations-view" class="view-container active">
+                <iframe src="conversations/index.html" frameborder="0"></iframe>
+            </div>
+
+            <!-- Analytics View -->
+            <div id="analytics-view" class="view-container">
+                <div class="analytics-container">
+                    <h2>Analytics Dashboard</h2>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <h3>Conversations</h3>
+                            <p class="stat-value">--</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Commands Used</h3>
+                            <p class="stat-value">--</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Active Projects</h3>
+                            <p class="stat-value">--</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Tool Usage</h3>
+                            <p class="stat-value">--</p>
+                        </div>
+                    </div>
+                    
+                    <div class="analytics-sections">
+                        <section class="analytics-section">
+                            <h3>Top Commands</h3>
+                            <div id="top-commands" class="analytics-list">
+                                <p>Loading command analytics...</p>
+                            </div>
+                        </section>
+                        
+                        <section class="analytics-section">
+                            <h3>Framework Usage</h3>
+                            <div id="framework-usage" class="analytics-list">
+                                <p>Loading framework analytics...</p>
+                            </div>
+                        </section>
+                        
+                        <section class="analytics-section">
+                            <h3>Daily Activity</h3>
+                            <div id="daily-activity" class="analytics-chart">
+                                <p>Loading activity data...</p>
+                            </div>
+                        </section>
+                        
+                        <section class="analytics-section">
+                            <h3>Cost Analysis</h3>
+                            <div id="cost-analysis" class="analytics-list">
+                                <p>Loading cost data...</p>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Health Check View -->
+            <div id="health-view" class="view-container">
+                <div class="health-container">
+                    <h2>System Health Check</h2>
+                    <div id="health-results">
+                        <p>Click "Run Health Check" to analyze your system.</p>
+                    </div>
+                    <button class="action-btn" id="run-health-check">Run Health Check</button>
+                </div>
+            </div>
+
+            <!-- News View -->
+            <div id="news-view" class="view-container">
+                <iframe src="news.html" frameborder="0"></iframe>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <div class="status-bar">
+                <!-- Status indicators removed -->
+            </div>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

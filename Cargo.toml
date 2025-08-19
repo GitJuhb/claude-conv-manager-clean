@@ -1,0 +1,50 @@
+[package]
+name = "claude-conv-manager"
+version = "0.1.0"
+edition = "2021"
+authors = ["Claude Conversation Manager"]
+description = "A tool to manage and search Claude conversations"
+
+[dependencies]
+# Web server
+tiny_http = "0.12"
+
+# Search engine
+tantivy = "0.22"
+
+# JSON handling
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Date/time
+chrono = { version = "0.4", features = ["serde"] }
+
+# File watching
+notify = "6.1"
+
+# CLI
+clap = { version = "4.4", features = ["derive"] }
+
+# Utilities
+regex = "1.10"
+lazy_static = "1.4"
+anyhow = "1.0"
+walkdir = "2.4"
+
+# Logging
+env_logger = "0.11"
+log = "0.4"
+
+# URL encoding
+urlencoding = "2.1"
+
+# Async runtime for Haiku integration
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "time", "macros"] }
+reqwest = { version = "0.11", default-features = false, features = ["json", "rustls-tls"] }
+
+# Home directory access
+dirs = "5.0"
+
+# Configuration
+toml = "0.8"
+dotenv = "0.15"
